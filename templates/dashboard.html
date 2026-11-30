@@ -37,11 +37,15 @@
                 <span class="badge bg-warning text-dark mb-2">Komparasi 2 Model ML</span>
                 <div class="d-flex justify-content-between mt-1">
                     <span><strong>Random Forest:</strong> {{ hasil.risiko_rf }}</span>
-                    <span class="badge bg-secondary">{{ hasil.prob_rf }}%</span>
+                    <span class="badge bg-secondary"> 
+                        {{ hasil.prob_rf }}%{% if hasil.risiko_rf != "Low Risk" %} gagal bayar{% endif %}
+                    </span>
                 </div>
                 <div class="d-flex justify-content-between mt-2">
                     <span><strong>XGBoost:</strong> {{ hasil.risiko_xgb }}</span>
-                    <span class="badge bg-secondary">{{ hasil.prob_xgb }}%</span>
+                    <span class="badge bg-secondary">
+                        {{ hasil.prob_xgb }}%{% if hasil.risiko_xgb != "Low Risk" %} gagal bayar{%endif %}
+                    </span>
                 </div>
             </div>
         </div>
@@ -52,7 +56,10 @@
 <div class="alert alert-primary border-0 shadow-sm mb-4">
     <h6 class="fw-bold mb-1">Rekomendasi Strategi ML:</h6>
     <p class="mb-2">{{ hasil.saran_teks }}</p>
-    <small><strong>Saran Alokasi:</strong> Cicilan Rp {{ hasil.rekomendasi_cicilan|floatformat:0 }} | Kebutuhan Rp {{ hasil.rekomendasi_kebutuhan|floatformat:0 }} | Dana Cadangan Rp {{ hasil.rekomendasi_tabungan|floatformat:0 }}</small>
+    <small><strong>Saran Alokasi:</strong>Cicilan Rp {{ hasil.rekomendasi_cicilan|floatformat:"0g" }} |Kebutuhan Rp {{ hasil.rekomendasi_kebutuhan|floatformat:"0g" }} |Dana Cadangan Rp {{ hasil.rekomendasi_tabungan|floatformat:"0g" }} |Dana Bebas Rp {{ hasil.sisa_bebas|floatformat:"0g" }}</small>
+    <small class="d-block text-muted mt-1">
+        Total semua alokasi = pemasukan Rp {{ hasil.input.pemasukan|floatformat:"0g" }}
+    </small>
 </div>
 
 <!-- Grafik Chart.js -->

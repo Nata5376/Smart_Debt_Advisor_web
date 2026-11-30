@@ -10,6 +10,7 @@ def index(request):
         tenor_bulan = int(request.POST.get('tenor_bulan', 12))
         pengeluaran_pokok = float(request.POST.get('pengeluaran_pokok', 1500000))
         jatuh_tempo = int(request.POST.get('tanggal_jatuh_tempo', 25))
+        bunga_tahunan = float(request.POST.get('bunga_tahunan', 12))
 
         hasil = run_prediction(pemasukan, total_hutang, tenor_bulan, pengeluaran_pokok)
         hasil['input'] = {
@@ -18,6 +19,7 @@ def index(request):
             'tenor_bulan': tenor_bulan,
             'pengeluaran_pokok': pengeluaran_pokok,
             'tanggal_jatuh_tempo': jatuh_tempo,
+            'bunga_tahunan': bunga_tahunan,
         }
         request.session['last_simulation'] = hasil
         return redirect('dashboard')

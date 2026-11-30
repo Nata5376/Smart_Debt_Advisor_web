@@ -255,3 +255,4 @@ def export_pdf_response(h: dict, username: str = "") -> HttpResponse:
     resp = HttpResponse(buf.getvalue(), content_type="application/pdf")
     resp["Content-Disposition"] = 'attachment; filename="Laporan_Smart_Debt_Advisor.pdf"'
     return resp
+

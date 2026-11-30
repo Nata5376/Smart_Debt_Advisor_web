@@ -49,3 +49,9 @@ def history(request):
 def export_excel(request):
     hasil = request.session.get('last_simulation') or run_prediction(3000000, 10000000, 12, 1500000)
     return export_excel_response(hasil)
+
+from .utils.exporters import export_pdf_response
+
+def export_pdf(request):
+    hasil = request.session.get('last_simulation') or run_prediction(3000000, 10000000, 12, 1500000)
+    return export_pdf_response(hasil, request.user.username if request.user.is_authenticated else "")

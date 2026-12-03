@@ -46,9 +46,7 @@
 
                 <p class="mb-1 small"><strong>Sisa Hutang:</strong> Rp {{ sim.sisa_hutang_sekarang|floatformat:0 }} dari
                     Rp {{ sim.total_hutang|floatformat:0 }}</p>
-                <div class="progress mb-3" style="height: 10px;">
-                    <div class="progress-bar bg-success" style="width: {{ sim.persentase_lunas }}%;"></div>
-                </div>
+                <progress class="w-100 mb-3" value="{{ sim.persentase_lunas }}" max="100"></progress>
 
                 <div class="d-flex gap-2">
                     <a href="{% url 'dashboard_detail' sim.id %}" class="btn btn-outline-primary btn-sm">Lihat Analisis

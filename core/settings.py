@@ -1,7 +1,7 @@
 import os
+import importlib
 from pathlib import Path
 from dotenv import load_dotenv
-import dj_database_url
 
 load_dotenv()
 
@@ -51,13 +51,26 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'core.wsgi.application'
 
-DATABASES = {
-    'default': dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
-        ssl_require=bool(os.getenv('DATABASE_URL'))
-    )
-}
+DATABASE_URL = os.getenv('DATABASE_URL')
+try:
+    dj_database_url = importlib.import_module('dj_database_url')
+except ModuleNotFoundError:
+    if DATABASE_URL:
+        raise RuntimeError('Install dj-database-url to use DATABASE_URL.')
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+else:
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+            conn_max_age=600,
+            ssl_require=bool(DATABASE_URL)
+        )
+    }
 
 AUTH_PASSWORD_VALIDATORS = []
 LANGUAGE_CODE = 'id'

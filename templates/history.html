@@ -2,25 +2,74 @@
 {% block content %}
 <h4 class="fw-bold mb-3">Pelacakan Riwayat & Pengingat Jadwal</h4>
 
-{% if butuh_reminder %}
-<div class="alert alert-danger shadow-sm">
-    <strong>Pengingat Jatuh Tempo!</strong> Cicilan hutang bulanan Anda jatuh tempo pada tanggal <strong>{{ jatuh_tempo }}</strong> bulan ini. Segera sisihkan dana cicilan Anda.
+{% if messages %}
+{% for message in messages %}
+<div class="alert alert-success alert-dismissible fade show">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 </div>
-{% else %}
-<div class="alert alert-success shadow-sm">
-    Jadwal jatuh tempo berikutnya adalah tanggal <strong>{{ jatuh_tempo }}</strong> setiap bulan.
-</div>
+{% endfor %}
 {% endif %}
 
-<div class="card border-0 shadow-sm">
-    <div class="card-body">
-        {% if hasil %}
-            <p class="mb-1"><strong>Total Hutang Tercatat:</strong> Rp {{ hasil.input.total_hutang|floatformat:0 }}</p>
-            <p class="mb-1"><strong>Tenor:</strong> {{ hasil.input.tenor_bulan }} Bulan</p>
-            <p class="mb-0"><strong>Status Prediksi Risiko:</strong> {{ hasil.risiko_xgb }}</p>
-        {% else %}
-            <p class="text-muted mb-0">Belum ada simulasi tersimpan. Silakan buat simulasi baru terlebih dahulu.</p>
-        {% endif %}
+{% for item in reminders %}
+<div class="alert alert-danger shadow-sm d-flex justify-content-between align-items-center">
+    <div>
+        <strong>Pengingat Jatuh Tempo ({{ item.status }})!</strong> Cicilan <strong>{{ item.sim.nama_hutang }}</strong>
+        sebesar <strong>Rp {{ item.sim.cicilan_per_bulan|floatformat:0 }}</strong> jatuh tempo tanggal <strong>{{
+            item.sim.tanggal_jatuh_tempo }}</strong>.
     </div>
+    <form method="POST" action="{% url 'mark_paid' item.sim.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-dark btn-sm">Tandai Bayar Bulan Ini</button>
+    </form>
+</div>
+{% endfor %}
+
+<div class="row g-3">
+    {% for sim in simulations %}
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="fw-bold mb-0">{{ sim.nama_hutang }}</h5>
+                        <small class="text-muted">Jatuh tempo setiap tgl {{ sim.tanggal_jatuh_tempo }} | Risiko: {{
+                            sim.risiko_xgb }}</small>
+                    </div>
+                    {% if sim.status_lunas %}
+                    <span class="badge bg-success">LUNAS</span>
+                    {% else %}
+                    <span class="badge bg-warning text-dark">Berjalan ({{ sim.bulan_terbayar }}/{{ sim.tenor_bulan }}
+                        bln)</span>
+                    {% endif %}
+                </div>
+
+                <p class="mb-1 small"><strong>Sisa Hutang:</strong> Rp {{ sim.sisa_hutang_sekarang|floatformat:0 }} dari
+                    Rp {{ sim.total_hutang|floatformat:0 }}</p>
+                <div class="progress mb-3" style="height: 10px;">
+                    <div class="progress-bar bg-success" style="width: {{ sim.persentase_lunas }}%;"></div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a href="{% url 'dashboard_detail' sim.id %}" class="btn btn-outline-primary btn-sm">Lihat Analisis
+                        & Grafik</a>
+                    {% if not sim.status_lunas %}
+                    <form method="POST" action="{% url 'mark_paid' sim.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success btn-sm">+ Catat Bayar 1 Bulan</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card border-0 shadow-sm p-4 text-center">
+            <p class="text-muted mb-2">Belum ada riwayat simulasi hutang tersimpan.</p>
+            <a href="{% url 'index' %}" class="btn btn-primary btn-sm">Buat Simulasi Pertama</a>
+        </div>
+    </div>
+    {% endfor %}
 </div>
 {% endblock %}

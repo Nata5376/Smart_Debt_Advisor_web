@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-5">
+    <div class="card border-0 shadow-sm p-4">
+      <h4 class="fw-bold mb-1">Masuk ke SmartDebt ML</h4>
+      <p class="text-muted small mb-4">Kelola riwayat simulasi dan pengingat cicilan Anda.</p>
+      <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary w-100 fw-bold mt-2">Login</button>
+      </form>
+      <p class="text-center small mt-3 mb-0">Belum punya akun? <a href="{% url 'register' %}">Daftar sekarang</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

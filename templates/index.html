@@ -5,9 +5,15 @@
         <div class="card shadow-sm border-0">
             <div class="card-body p-4">
                 <h4 class="fw-bold mb-1">Analisis Kelayakan & Pelunasan Hutang</h4>
-                <p class="text-muted small mb-4">Masukkan data finansial Anda untuk diproses oleh Feature Engineering & Multi-Model ML.</p>
+                <p class="text-muted small mb-4">Masukkan data finansial Anda untuk diproses oleh Feature Engineering &
+                    Multi-Model ML.</p>
                 <form method="POST">
                     {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nama / Label Hutang</label>
+                        <input type="text" name="nama_hutang" class="form-control"
+                            placeholder="Contoh: Cicilan Laptop / KTA" value="Pinjaman Utama" required>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Pemasukan per Bulan (Rp)</label>
                         <input type="number" name="pemasukan" class="form-control" value="3000000" required>
@@ -19,22 +25,21 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-semibold">Tenor Pembayaran (Bulan)</label>
-                            <input type="number" name="tenor_bulan" class="form-control" value="12" min="1" max="60" required>
+                            <input type="number" name="tenor_bulan" class="form-control" value="12" min="1" max="60"
+                                required>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-semibold">Pengeluaran Pokok / Bln (Rp)</label>
                             <input type="number" name="pengeluaran_pokok" class="form-control" value="1500000" required>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Bunga Pinjaman per Tahun (%)</label>
-                        <input type="number" name="bunga_tahunan" class="form-control" value="12" min="0" max="60" step="0.1" required>
-                    </div>
                     <div class="mb-4">
                         <label class="form-label fw-semibold">Tanggal Jatuh Tempo Cicilan (1-31)</label>
-                        <input type="number" name="tanggal_jatuh_tempo" class="form-control" value="25" min="1" max="31" required>
+                        <input type="number" name="tanggal_jatuh_tempo" class="form-control" value="25" min="1" max="31"
+                            required>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Jalankan Prediksi Machine Learning</button>
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Jalankan Prediksi Machine
+                        Learning</button>
                 </form>
             </div>
         </div>

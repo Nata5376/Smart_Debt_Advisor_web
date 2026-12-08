@@ -1,18 +1,16 @@
+
 import pandas as pd
 import numpy as np
+
 
 def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     """
     Feature Engineering untuk Credit Risk Dataset.
 
-    Kolom input:
-    - person_income : pendapatan tahunan
-    - loan_amnt     : jumlah pinjaman
-    - loan_int_rate : suku bunga tahunan (%)
-
-    Asumsi simulasi:
+    Data simulasi:
     - Tenor pinjaman: 12 bulan
-    - Pengeluaran pokok: 40% pendapatan bulanan
+    - Pengeluaran pokok: 30%-60% pendapatan bulanan
+    - Risk Bucketing berdasarkan DTI Ratio
     """
 
     data = df.copy()
@@ -29,11 +27,24 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     pokok = data['loan_amnt']
     tenor = data['tenor_bulan']
 
-    data['cicilan_wajib'] = np.where(
-        bunga_bulanan > 0,
-        pokok * bunga_bulanan /
-        (1 - (1 + bunga_bulanan) ** (-tenor)),
-        pokok / tenor
+    data['cicilan_wajib'] = np.nan
+
+    # Jika bunga lebih dari 0%
+    bunga_positif = bunga_bulanan > 0
+
+    data.loc[bunga_positif, 'cicilan_wajib'] = (
+        pokok[bunga_positif] * bunga_bulanan[bunga_positif] /
+        (
+            1 - (1 + bunga_bulanan[bunga_positif])
+            ** (-tenor[bunga_positif])
+        )
+    )
+
+    # Jika bunga tepat 0%
+    bunga_nol = bunga_bulanan == 0
+
+    data.loc[bunga_nol, 'cicilan_wajib'] = (
+        pokok[bunga_nol] / tenor[bunga_nol]
     )
 
     # 4. Menghitung DTI Ratio
@@ -42,8 +53,17 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
         data['monthly_income'].replace(0, np.nan)
     ) * 100
 
-    # 5. Mengestimasi pengeluaran pokok (40%)
-    data['pengeluaran_pokok'] = data['monthly_income'] * 0.40
+    # 5. Simulasi pengeluaran pokok bervariasi (30%-60%)
+    rng = np.random.default_rng(42)
+
+    data['expense_ratio_simulasi'] = rng.uniform(
+        0.30, 0.60, size=len(data)
+    )
+
+    data['pengeluaran_pokok'] = (
+        data['monthly_income'] *
+        data['expense_ratio_simulasi']
+    )
 
     # 6. Menghitung EIR Ratio
     data['eir_ratio'] = (
@@ -57,5 +77,26 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
         - data['pengeluaran_pokok']
         - data['cicilan_wajib']
     )
+
+    # 8. Risk Bucketing berdasarkan DTI
+    conditions = [
+        data['dti_ratio'] <= 20,
+        (data['dti_ratio'] > 20) &
+        (data['dti_ratio'] <= 35),
+        data['dti_ratio'] > 35
+    ]
+
+    categories = ['Low', 'Medium', 'High']
+
+    data['risk_bucket'] = np.select(
+        conditions,
+        categories,
+        default='Unknown'
+    )
+
+    data.loc[
+        data['dti_ratio'].isna(),
+        'risk_bucket'
+    ] = 'Unknown'
 
     return data

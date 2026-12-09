@@ -1,9 +1,17 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="fw-bold mb-0">Dashboard Hasil Prediksi & Rekomendasi</h4>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
+        <h4 class="fw-bold mb-1">Dashboard Hasil Prediksi & Rekomendasi</h4>
+        <p class="text-muted small mb-0">
+            <strong>{{ hasil.input.nama_hutang|default:"Pinjaman Utama" }}</strong> &bull;
+            Total Hutang: <strong>Rp {{ hasil.input.total_hutang|floatformat:"0g" }}</strong> &bull;
+            Tenor: <strong>{{ hasil.input.tenor_bulan }} Bulan</strong> &bull;
+            Jatuh Tempo: <strong>Tgl {{ hasil.input.tanggal_jatuh_tempo|default:"25" }}</strong>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
         <a href="{% url 'export_excel' %}" class="btn btn-success btn-sm">Unduh Excel</a>
         <a href="{% url 'export_pdf' %}" class="btn btn-danger btn-sm">Unduh PDF</a>
     </div>
@@ -26,27 +34,32 @@
             <div class="card-body">
                 <span class="badge bg-info text-dark mb-2">Feature Engineering 2</span>
                 <h6 class="text-muted">Disposable Income (Sisa Kas)</h6>
-                <h3 class="fw-bold">Rp {{ hasil.disposable_income|floatformat:0 }}</h3>
+                <h3 class="fw-bold">Rp {{ hasil.disposable_income|floatformat:"0g" }}</h3>
                 <small class="text-muted">Expense Ratio: {{ hasil.eir_ratio }}%</small>
             </div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <span class="badge bg-warning text-dark mb-2">Komparasi 2 Model ML</span>
-                <div class="d-flex justify-content-between mt-1">
-                    <span><strong>Random Forest:</strong> {{ hasil.risiko_rf }}</span>
-                    <span class="badge bg-secondary"> 
-                        {{ hasil.prob_rf }}%{% if hasil.risiko_rf != "Low Risk" %} gagal bayar{% endif %}
-                    </span>
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div>
+                    <span class="badge bg-warning text-dark mb-2">Komparasi 2 Model ML</span>
+                    <div class="d-flex justify-content-between align-items-center mt-1">
+                        <span><strong>Random Forest:</strong> {{ hasil.risiko_rf }}</span>
+                        <span class="badge bg-secondary">
+                            {{ hasil.prob_rf }}%{% if hasil.risiko_rf != "Low Risk" %} gagal bayar{% endif %}
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span><strong>XGBoost:</strong> {{ hasil.risiko_xgb }}</span>
+                        <span class="badge bg-secondary">
+                            {{ hasil.prob_xgb }}%{% if hasil.risiko_xgb != "Low Risk" %} gagal bayar{% endif %}
+                        </span>
+                    </div>
                 </div>
-                <div class="d-flex justify-content-between mt-2">
-                    <span><strong>XGBoost:</strong> {{ hasil.risiko_xgb }}</span>
-                    <span class="badge bg-secondary">
-                        {{ hasil.prob_xgb }}%{% if hasil.risiko_xgb != "Low Risk" %} gagal bayar{%endif %}
-                    </span>
-                </div>
+                <small class="text-muted border-top pt-2 mt-2 d-block">
+                    Keputusan Utama: <strong>{{ hasil.risiko_xgb }}</strong> (Model XGBoost)
+                </small>
             </div>
         </div>
     </div>
@@ -55,25 +68,56 @@
 <!-- Rekomendasi Anggaran & Saran -->
 <div class="alert alert-primary border-0 shadow-sm mb-4">
     <h6 class="fw-bold mb-1">Rekomendasi Strategi ML:</h6>
-    <p class="mb-2">{{ hasil.saran_teks }}</p>
-    <small><strong>Saran Alokasi:</strong>Cicilan Rp {{ hasil.rekomendasi_cicilan|floatformat:"0g" }} |Kebutuhan Rp {{ hasil.rekomendasi_kebutuhan|floatformat:"0g" }} |Dana Cadangan Rp {{ hasil.rekomendasi_tabungan|floatformat:"0g" }} |Dana Bebas Rp {{ hasil.sisa_bebas|floatformat:"0g" }}</small>
-    <small class="d-block text-muted mt-1">
-        Total semua alokasi = pemasukan Rp {{ hasil.input.pemasukan|floatformat:"0g" }}
+    <p class="mb-3">{{ hasil.saran_teks }}</p>
+
+    <div class="row g-2 mb-2">
+        <div class="col-6 col-md-3">
+            <div class="bg-white bg-opacity-75 rounded p-2">
+                <small class="text-muted d-block">Cicilan Hutang</small>
+                <strong class="text-dark">Rp {{ hasil.rekomendasi_cicilan|floatformat:"0g" }}</strong>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="bg-white bg-opacity-75 rounded p-2">
+                <small class="text-muted d-block">Kebutuhan Pokok</small>
+                <strong class="text-dark">Rp {{ hasil.rekomendasi_kebutuhan|floatformat:"0g" }}</strong>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="bg-white bg-opacity-75 rounded p-2">
+                <small class="text-muted d-block">Dana Cadangan</small>
+                <strong class="text-dark">Rp {{ hasil.rekomendasi_tabungan|floatformat:"0g" }}</strong>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="bg-white bg-opacity-75 rounded p-2">
+                <small class="text-muted d-block">Dana Bebas</small>
+                <strong class="text-dark">Rp {{ hasil.sisa_bebas|floatformat:"0g" }}</strong>
+            </div>
+        </div>
+    </div>
+
+    <small class="d-block text-muted">
+        Total semua alokasi = pemasukan <strong>Rp {{ hasil.input.pemasukan|floatformat:"0g" }}</strong>
     </small>
 </div>
 
 <!-- Grafik Chart.js -->
 <div class="row g-3">
     <div class="col-md-8">
-        <div class="card border-0 shadow-sm p-3">
-            <h6 class="fw-bold">Proyeksi Penurunan Sisa Hutang</h6>
-            <canvas id="debtChart" height="120"></canvas>
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h6 class="fw-bold mb-3">Proyeksi Penurunan Sisa Hutang</h6>
+            <div style="position: relative; height: 260px;">
+                <canvas id="debtChart"></canvas>
+            </div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card border-0 shadow-sm p-3">
-            <h6 class="fw-bold">Alokasi Pemasukan Bulanan</h6>
-            <canvas id="budgetChart" height="220"></canvas>
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h6 class="fw-bold mb-3">Alokasi Pemasukan Bulanan</h6>
+            <div style="position: relative; height: 260px;">
+                <canvas id="budgetChart"></canvas>
+            </div>
         </div>
     </div>
 </div>

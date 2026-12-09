@@ -26,8 +26,6 @@ def _g(h: dict, *keys, default="-"):
     return default
 
 
-# Kunci yang SUDAH ditangani khusus. Kunci lain di luar daftar ini otomatis masuk
-# ke bagian "Informasi Tambahan" (tidak perlu mengubah kode saat teman menambah field).
 _KNOWN_KEYS = {
     "input", "chart_data", "model_info", "saran_teks", "saran_langkah",
     "dti_ratio", "eir_ratio", "disposable_income", "risiko_rf", "prob_rf", "risiko_xgb", "prob_xgb",
@@ -41,7 +39,9 @@ def _has_projection(h: dict) -> bool:
     return bool(cd.get("labels") and cd.get("saldo_standar"))
 
 
-def _fmt_extra(v):
+def _fmt_extra(k: str, v):
+    if k == "model_source" and str(v).lower() == "ml":
+        return "Machine Learning (Random Forest & XGBoost)"
     if isinstance(v, bool):
         return "Ya" if v else "Tidak"
     if isinstance(v, float):
@@ -60,7 +60,7 @@ def _extras(h: dict) -> list:
             continue
         if isinstance(v, (list, tuple)) and any(isinstance(x, (dict, list)) for x in v):
             continue
-        rows.append((str(k).replace("_", " ").title(), _fmt_extra(v)))
+        rows.append((str(k).replace("_", " ").title(), _fmt_extra(k, v)))
     return rows
 
 
@@ -79,6 +79,7 @@ def _base_sections(h: dict, inp: dict) -> dict:
     total = (h.get("rekomendasi_cicilan") or 0) + (h.get("rekomendasi_kebutuhan") or 0) + cadangan + sisa
     return {
         "Data Input": [
+            ("Nama / label hutang", str(inp.get("nama_hutang") or "Pinjaman Utama")),
             ("Pemasukan / bulan", rp(inp.get("pemasukan"))),
             ("Total hutang", rp(inp.get("total_hutang"))),
             ("Tenor", f"{inp.get('tenor_bulan', '-')} bulan"),
@@ -125,10 +126,12 @@ def export_excel_response(h: dict, username: str = "") -> HttpResponse:
     cd = h.get("chart_data") or {}
     fill, font = PatternFill("solid", fgColor="0D6EFD"), Font(bold=True, color="FFFFFF")
 
-    def header(ws, row, values):
-        for c, v in enumerate(values, 1):
-            cell = ws.cell(row=row, column=c, value=v)
+    def section_header(ws, row, title):
+        ws.cell(row=row, column=1, value=title)
+        for c in range(1, 4):
+            cell = ws.cell(row=row, column=c)
             cell.fill, cell.font = fill, font
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=3)
 
     wb = Workbook()
     ws = wb.active
@@ -139,41 +142,47 @@ def export_excel_response(h: dict, username: str = "") -> HttpResponse:
 
     r = 4
     for judul, rows in _sections(h).items():
-        header(ws, r, [judul, ""])
+        section_header(ws, r, judul)
         r += 1
         for k, v in rows:
             ws.cell(row=r, column=1, value=k)
             ws.cell(row=r, column=2, value=v)
+            ws.merge_cells(start_row=r, start_column=2, end_row=r, end_column=3)
             r += 1
         r += 1
 
-    header(ws, r, ["Komparasi Model ML", "", ""])
+    section_header(ws, r, "Komparasi Model ML")
     r += 1
-    for row in _model_rows(h):
+    for idx_m, row in enumerate(_model_rows(h)):
         for c, v in enumerate(row, 1):
-            ws.cell(row=r, column=c, value=v)
+            cell = ws.cell(row=r, column=c, value=v)
+            if idx_m == 0:
+                cell.font = Font(bold=True)
         r += 1
     r += 1
 
-    header(ws, r, ["Saran Otomatis", "", ""])
+    section_header(ws, r, "Saran Otomatis")
     r += 1
     for s in _saran(h):
-        ws.cell(row=r, column=1, value=s).alignment = Alignment(wrap_text=True, vertical="top")
+        ws.cell(row=r, column=1, value=s).alignment = Alignment(wrap_text=True, vertical="center")
         ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=3)
-        ws.row_dimensions[r].height = 36
+        ws.row_dimensions[r].height = 42
         r += 1
-    ws.column_dimensions["A"].width = 40
+
+    ws.column_dimensions["A"].width = 36
     ws.column_dimensions["B"].width = 24
-    ws.column_dimensions["C"].width = 26
+    ws.column_dimensions["C"].width = 28
 
     if _has_projection(h):
         ws2 = wb.create_sheet("Proyeksi_Pelunasan")
-        header(ws2, 1, ["Bulan", "Sisa Hutang (Cicilan Standar)", "Sisa Hutang (Akselerasi ML)"])
+        for c, v in enumerate(["Bulan", "Sisa Hutang (Cicilan Standar)", "Sisa Hutang (Akselerasi ML)"], 1):
+            cell = ws2.cell(row=1, column=c, value=v)
+            cell.fill, cell.font = fill, font
         for i, label in enumerate(cd["labels"]):
             ws2.append([label, cd["saldo_standar"][i], cd["saldo_akselerasi"][i]])
             ws2.cell(row=ws2.max_row, column=2).number_format = "#,##0"
             ws2.cell(row=ws2.max_row, column=3).number_format = "#,##0"
-        for col, w in zip("ABC", (10, 30, 30)):
+        for col, w in zip("ABC", (12, 30, 30)):
             ws2.column_dimensions[col].width = w
         n = len(cd["labels"])
         chart = LineChart()
@@ -201,7 +210,7 @@ def export_pdf_response(h: dict, username: str = "") -> HttpResponse:
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.lib.units import cm
-    from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
     cd = h.get("chart_data") or {}
     styles = getSampleStyleSheet()
@@ -209,50 +218,85 @@ def export_pdf_response(h: dict, username: str = "") -> HttpResponse:
 
     def table(data, widths, header_row=False):
         t = Table(data, colWidths=widths, hAlign="LEFT")
-        st = [("GRID", (0, 0), (-1, -1), 0.25, colors.lightgrey), ("FONTSIZE", (0, 0), (-1, -1), 9),
-              ("ROWBACKGROUNDS", (0, 0), (-1, -1), [colors.white, colors.HexColor("#F4F7FB")])]
+        st = [
+            ("GRID", (0, 0), (-1, -1), 0.25, colors.lightgrey),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("ROWBACKGROUNDS", (0, 0), (-1, -1), [colors.white, colors.HexColor("#F4F7FB")]),
+        ]
         if header_row:
-            st += [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0D6EFD")),
-                   ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                   ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold")]
+            st += [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0D6EFD")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ]
         t.setStyle(TableStyle(st))
         return t
 
-    story = [Paragraph("Laporan Smart Debt &amp; Cashflow Advisor", styles["Title"]),
-             Paragraph(f"Dibuat: {datetime.now():%d-%m-%Y %H:%M}" +
-                       (f" &nbsp;|&nbsp; Pengguna: {esc(username)}" if username else ""), styles["Normal"]),
-             Spacer(1, 10)]
+    story = [
+        Paragraph("Laporan Smart Debt &amp; Cashflow Advisor", styles["Title"]),
+        Paragraph(
+            f"Dibuat: {datetime.now():%d-%m-%Y %H:%M}"
+            + (f" &nbsp;|&nbsp; Pengguna: {esc(username)}" if username else ""),
+            styles["Normal"],
+        ),
+        Spacer(1, 10),
+    ]
 
-    for i, (judul, rows) in enumerate(_sections(h).items(), 1):
-        story += [Paragraph(f"{i}. {judul}", styles["Heading3"]),
-                  table([[esc(a), esc(b)] for a, b in rows], [7 * cm, 8 * cm]), Spacer(1, 6)]
+    idx = 1
+    for judul, rows in _sections(h).items():
+        story += [
+            Paragraph(f"{idx}. {judul}", styles["Heading3"]),
+            table([[esc(a), esc(b)] for a, b in rows], [7 * cm, 9 * cm]),
+            Spacer(1, 6),
+        ]
+        idx += 1
 
-    story += [Paragraph("4. Komparasi Model Klasifikasi Risiko", styles["Heading3"]),
-              table(_model_rows(h), [4 * cm, 5 * cm, 5 * cm], header_row=True), Spacer(1, 6),
-              Paragraph("5. Saran Tindakan", styles["Heading3"])]
+    story += [
+        Paragraph(f"{idx}. Komparasi Model Klasifikasi Risiko", styles["Heading3"]),
+        table(_model_rows(h), [5 * cm, 5.5 * cm, 5.5 * cm], header_row=True),
+        Spacer(1, 6),
+    ]
+    idx += 1
+
+    story.append(Paragraph(f"{idx}. Saran Tindakan", styles["Heading3"]))
     for i, s in enumerate(_saran(h)):
         story.append(Paragraph(esc(s) if i == 0 else "&bull; " + esc(s), styles["Normal"]))
     story.append(Spacer(1, 8))
+    idx += 1
 
     if _has_projection(h):
         n = len(cd["labels"])
-        d = Drawing(16 * cm, 6.5 * cm)
+        d = Drawing(16 * cm, 6.2 * cm)
         lp = LinePlot()
-        lp.x, lp.y, lp.width, lp.height = 55, 28, 14.5 * cm, 4.6 * cm
-        lp.data = [[(i + 1, v / 1e6) for i, v in enumerate(cd["saldo_standar"])],
-                   [(i + 1, v / 1e6) for i, v in enumerate(cd["saldo_akselerasi"])]]
+        lp.x, lp.y, lp.width, lp.height = 45, 25, 14.5 * cm, 4.4 * cm
+        lp.data = [
+            [(i + 1, v / 1e6) for i, v in enumerate(cd["saldo_standar"])],
+            [(i + 1, v / 1e6) for i, v in enumerate(cd["saldo_akselerasi"])],
+        ]
         lp.lines[0].strokeColor, lp.lines[1].strokeColor = colors.HexColor("#0D6EFD"), colors.HexColor("#198754")
         lp.xValueAxis.valueMin, lp.xValueAxis.valueMax = 1, max(n, 2)
         lp.yValueAxis.valueMin = 0
         lp.xValueAxis.labels.fontSize = lp.yValueAxis.labels.fontSize = 7
         d.add(lp)
-        d.add(String(55, 6.5 * cm - 12, "Sisa hutang (juta Rp) per bulan | biru: cicilan standar, hijau: akselerasi ML", fontSize=7))
-        story.append(KeepTogether([Paragraph("6. Proyeksi Sisa Hutang", styles["Heading3"]), d]))
+        d.add(String(45, 6.2 * cm - 12, "Sisa hutang (juta Rp) per bulan | biru: cicilan standar, hijau: akselerasi ML", fontSize=7))
+        story += [
+            PageBreak(),
+            Paragraph(f"{idx}. Proyeksi Sisa Hutang", styles["Heading3"]),
+            Spacer(1, 4),
+            d,
+        ]
 
     buf = io.BytesIO()
-    SimpleDocTemplate(buf, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.8 * cm,
-                      bottomMargin=1.8 * cm, title="Laporan Smart Debt Advisor").build(story)
+    SimpleDocTemplate(
+        buf,
+        pagesize=A4,
+        leftMargin=2 * cm,
+        rightMargin=2 * cm,
+        topMargin=1.8 * cm,
+        bottomMargin=1.8 * cm,
+        title="Laporan Smart Debt Advisor",
+    ).build(story)
     resp = HttpResponse(buf.getvalue(), content_type="application/pdf")
     resp["Content-Disposition"] = 'attachment; filename="Laporan_Smart_Debt_Advisor.pdf"'
     return resp
-

@@ -16,11 +16,15 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Pemasukan per Bulan (Rp)</label>
-                        <input type="number" name="pemasukan" class="form-control" value="3000000" required>
+                        <input type="number" name="pemasukan" class="form-control rupiah-input"
+                            data-preview="prev-pemasukan" value="3000000" min="100000" required>
+                        <small id="prev-pemasukan" class="text-primary fw-semibold"></small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Total Hutang (Rp)</label>
-                        <input type="number" name="total_hutang" class="form-control" value="10000000" required>
+                        <input type="number" name="total_hutang" class="form-control rupiah-input"
+                            data-preview="prev-hutang" value="10000000" min="100000" required>
+                        <small id="prev-hutang" class="text-primary fw-semibold"></small>
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -30,7 +34,9 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-semibold">Pengeluaran Pokok / Bln (Rp)</label>
-                            <input type="number" name="pengeluaran_pokok" class="form-control" value="1500000" required>
+                            <input type="number" name="pengeluaran_pokok" class="form-control rupiah-input"
+                                data-preview="prev-pengeluaran" value="1500000" min="0" required>
+                            <small id="prev-pengeluaran" class="text-primary fw-semibold"></small>
                         </div>
                     </div>
                     <div class="mb-4">
@@ -45,4 +51,16 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.querySelectorAll('.rupiah-input').forEach(function (input) {
+        const target = document.getElementById(input.dataset.preview);
+        const update = () => {
+            const val = parseFloat(input.value) || 0;
+            target.textContent = '= Rp ' + val.toLocaleString('id-ID');
+        };
+        input.addEventListener('input', update);
+        update();
+    });
+</script>
 {% endblock %}

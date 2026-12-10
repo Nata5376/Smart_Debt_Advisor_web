@@ -2,28 +2,51 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-md-7">
-                <!-- Sapaan -->
+        <!-- Sapaan -->
         <style>
             .greeting-banner {
-                display: flex; align-items: center; gap: 16px;
+                display: flex;
+                align-items: center;
+                gap: 16px;
                 background: linear-gradient(120deg, var(--maroon-900), var(--maroon-700));
                 color: #fff;
                 border-radius: 14px;
                 padding: 18px 22px;
                 margin-bottom: 18px;
-                box-shadow: 0 6px 20px rgba(92,15,31,.18);
+                box-shadow: 0 6px 20px rgba(92, 15, 31, .18);
                 border-left: 5px solid var(--gold);
             }
+
             .greeting-icon {
-                width: 52px; height: 52px; flex-shrink: 0;
+                width: 52px;
+                height: 52px;
+                flex-shrink: 0;
                 border-radius: 50%;
-                background: rgba(201,162,39,.18);
+                background: rgba(201, 162, 39, .18);
                 color: var(--gold);
-                display: flex; align-items: center; justify-content: center;
+                display: flex;
+                align-items: center;
+                justify-content: center;
                 font-size: 1.7rem;
             }
-            .greeting-title { font-size: 1.25rem; font-weight: 700; }
-            .greeting-sub { color: #f0d9de; font-size: .92rem; }
+
+            .greeting-title {
+                font-size: 1.25rem;
+                font-weight: 700;
+            }
+
+            .greeting-sub {
+                color: #f0d9de;
+                font-size: .92rem;
+            }
+
+            .preview-summary {
+                background: var(--rose-100);
+                border: 1px solid rgba(122, 20, 40, .18);
+                border-left: 4px solid var(--maroon-700);
+                border-radius: 10px;
+                padding: 12px 16px;
+            }
         </style>
 
         <div class="greeting-banner">
@@ -40,13 +63,14 @@
             (function () {
                 const h = new Date().getHours();
                 let text = 'Selamat malam', icon = 'bi-moon-stars-fill';
-                if (h >= 4 && h < 11)       { text = 'Selamat pagi';  icon = 'bi-sunrise-fill'; }
+                if (h >= 4 && h < 11) { text = 'Selamat pagi'; icon = 'bi-sunrise-fill'; }
                 else if (h >= 11 && h < 15) { text = 'Selamat siang'; icon = 'bi-sun-fill'; }
-                else if (h >= 15 && h < 18) { text = 'Selamat sore';  icon = 'bi-cloud-sun-fill'; }
+                else if (h >= 15 && h < 18) { text = 'Selamat sore'; icon = 'bi-cloud-sun-fill'; }
                 document.getElementById('greetText').textContent = text;
                 document.getElementById('greetIcon').className = 'bi ' + icon;
             })();
         </script>
+
         <div class="card shadow-sm border-0">
             <div class="card-body p-4">
                 <h4 class="fw-bold mb-1">Analisis Kelayakan & Pelunasan Hutang</h4>
@@ -61,34 +85,48 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Pemasukan per Bulan (Rp)</label>
-                        <input type="number" name="pemasukan" class="form-control rupiah-input"
+                        <input type="number" id="in-pemasukan" name="pemasukan" class="form-control rupiah-input"
                             data-preview="prev-pemasukan" value="3000000" min="100000" required>
                         <small id="prev-pemasukan" class="text-primary fw-semibold"></small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Total Hutang (Rp)</label>
-                        <input type="number" name="total_hutang" class="form-control rupiah-input"
+                        <input type="number" id="in-hutang" name="total_hutang" class="form-control rupiah-input"
                             data-preview="prev-hutang" value="10000000" min="100000" required>
                         <small id="prev-hutang" class="text-primary fw-semibold"></small>
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-semibold">Tenor Pembayaran (Bulan)</label>
-                            <input type="number" name="tenor_bulan" class="form-control" value="12" min="1" max="60"
-                                required>
+                            <input type="number" id="in-tenor" name="tenor_bulan" class="form-control" value="12"
+                                min="1" max="60" required>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-semibold">Pengeluaran Pokok / Bln (Rp)</label>
-                            <input type="number" name="pengeluaran_pokok" class="form-control rupiah-input"
-                                data-preview="prev-pengeluaran" value="1500000" min="0" required>
+                            <input type="number" id="in-pengeluaran" name="pengeluaran_pokok"
+                                class="form-control rupiah-input" data-preview="prev-pengeluaran" value="1500000"
+                                min="0" required>
                             <small id="prev-pengeluaran" class="text-primary fw-semibold"></small>
                         </div>
                     </div>
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <label class="form-label fw-semibold">Tanggal Jatuh Tempo Cicilan (1-31)</label>
                         <input type="number" name="tanggal_jatuh_tempo" class="form-control" value="25" min="1" max="31"
                             required>
                     </div>
+
+                    <!-- Pratinjau Estimasi Cepat -->
+                    <div class="preview-summary mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small text-muted">Estimasi Cicilan Dasar / Bulan</span>
+                            <strong id="est-cicilan" class="text-primary">Rp 833.333</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="small text-muted">Estimasi Sisa Kas Bulanan</span>
+                            <strong id="est-sisakas" class="text-dark">Rp 666.667</strong>
+                        </div>
+                    </div>
+
                     <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Jalankan Prediksi Machine
                         Learning</button>
                 </form>
@@ -98,14 +136,39 @@
 </div>
 
 <script>
+    const inPemasukan = document.getElementById('in-pemasukan');
+    const inHutang = document.getElementById('in-hutang');
+    const inTenor = document.getElementById('in-tenor');
+    const inPengeluaran = document.getElementById('in-pengeluaran');
+    const estCicilan = document.getElementById('est-cicilan');
+    const estSisaKas = document.getElementById('est-sisakas');
+
+    function updateEstimate() {
+        const pemasukan = parseFloat(inPemasukan.value) || 0;
+        const hutang = parseFloat(inHutang.value) || 0;
+        const tenor = Math.max(parseInt(inTenor.value) || 1, 1);
+        const pengeluaran = parseFloat(inPengeluaran.value) || 0;
+
+        const cicilan = Math.round(hutang / tenor);
+        const sisaKas = Math.round(pemasukan - pengeluaran - cicilan);
+
+        estCicilan.textContent = 'Rp ' + cicilan.toLocaleString('id-ID');
+        estSisaKas.textContent = 'Rp ' + sisaKas.toLocaleString('id-ID');
+        estSisaKas.className = sisaKas < 0 ? 'text-danger fw-bold' : 'text-success fw-bold';
+    }
+
     document.querySelectorAll('.rupiah-input').forEach(function (input) {
         const target = document.getElementById(input.dataset.preview);
         const update = () => {
             const val = parseFloat(input.value) || 0;
             target.textContent = '= Rp ' + val.toLocaleString('id-ID');
+            updateEstimate();
         };
         input.addEventListener('input', update);
         update();
     });
+
+    inTenor.addEventListener('input', updateEstimate);
+    updateEstimate();
 </script>
 {% endblock %}

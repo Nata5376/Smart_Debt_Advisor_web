@@ -11,8 +11,9 @@ urlpatterns = [
     path('dashboard/', views.dashboard, name='dashboard'),
     path('dashboard/<int:sim_id>/', views.dashboard, name='dashboard_detail'),
     path('history/', views.history, name='history'),
-        path('history/bayar/<int:sim_id>/', views.mark_paid, name='mark_paid'),
+    path('history/bayar/<int:sim_id>/', views.mark_paid, name='mark_paid'),
     path('history/hapus/<int:sim_id>/', views.delete_simulation, name='delete_simulation'),
+    path('history/urungkan/', views.undo_delete_simulation, name='undo_delete_simulation'),
     path('export/excel/', views.export_excel, name='export_excel'),
     path('export/pdf/', views.export_pdf, name='export_pdf'),
 ]

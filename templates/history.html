@@ -9,6 +9,26 @@
     <a href="{% url 'index' %}" class="btn btn-primary btn-sm px-3">+ Simulasi Baru</a>
 </div>
 
+{% if deleted_backup %}
+<div id="undoToast"
+    class="alert alert-dark border-0 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4"
+    role="alert">
+    <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-trash3 text-warning"></i>
+        <span>Riwayat <strong>{{ deleted_backup.nama_hutang }}</strong> telah dihapus.</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <form method="POST" action="{% url 'undo_delete_simulation' %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-warning btn-sm fw-semibold px-3">
+                <i class="bi bi-arrow-counterclockwise"></i> Urungkan
+            </button>
+        </form>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</div>
+{% endif %}
+
 {% if messages %}
 {% for message in messages %}
 <div class="alert alert-success alert-dismissible fade show">
@@ -120,13 +140,10 @@
                     {% endif %}
 
                     <!-- Ikon hapus (muncul di semua kartu) -->
-                    <button type="button"
-                            class="btn btn-outline-danger btn-sm ms-sm-auto"
-                            data-bs-toggle="modal" data-bs-target="#hapusModal"
-                            data-action="{% url 'delete_simulation' sim.id %}"
-                            data-nama="{{ sim.nama_hutang }}"
-                            data-lunas="{% if sim.status_lunas %}1{% else %}0{% endif %}"
-                            title="Hapus riwayat ini" aria-label="Hapus riwayat {{ sim.nama_hutang }}">
+                    <button type="button" class="btn btn-outline-danger btn-sm ms-sm-auto" data-bs-toggle="modal"
+                        data-bs-target="#hapusModal" data-action="{% url 'delete_simulation' sim.id %}"
+                        data-nama="{{ sim.nama_hutang }}" data-lunas="{% if sim.status_lunas %}1{% else %}0{% endif %}"
+                        title="Hapus riwayat ini" aria-label="Hapus riwayat {{ sim.nama_hutang }}">
                         <i class="bi bi-trash3"></i> Hapus
                     </button>
                 </div>
@@ -153,8 +170,8 @@
                 </div>
                 <h5 class="fw-bold mb-2">Hapus riwayat ini?</h5>
                 <p class="text-muted mb-2">
-                    Riwayat hutang <strong id="hapusNama"></strong> akan dihapus permanen
-                    dan tidak bisa dikembalikan.
+                    Riwayat hutang <strong id="hapusNama"></strong> akan dihapus sementara. Kamu masih bisa
+                    membatalkannya lewat tombol <strong>Urungkan</strong>.
                 </p>
                 <p class="small text-danger mb-4" id="hapusPeringatan" style="display:none;">
                     <i class="bi bi-exclamation-triangle-fill"></i>
@@ -180,5 +197,13 @@
         document.getElementById('hapusPeringatan').style.display =
             btn.dataset.lunas === '1' ? 'none' : 'block';
     });
+
+    const undoToast = document.getElementById('undoToast');
+    if (undoToast) {
+        setTimeout(() => {
+            undoToast.classList.add('fade');
+            setTimeout(() => undoToast.remove(), 400);
+        }, 10000);
+    }
 </script>
 {% endblock %}

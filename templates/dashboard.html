@@ -24,7 +24,7 @@
             <div class="card-body">
                 <span class="badge bg-info text-dark mb-2">Feature Engineering 1</span>
                 <h6 class="text-muted">Debt-to-Income Ratio (DTI)</h6>
-                <h3 class="fw-bold">{{ hasil.dti_ratio }}%</h3>
+                <h3 class="fw-bold {% if hasil.dti_ratio > 30 %}text-danger{% endif %}">{{ hasil.dti_ratio }}%</h3>
                 <small class="text-muted">Batas aman maksimal: 30%</small>
             </div>
         </div>
@@ -34,7 +34,9 @@
             <div class="card-body">
                 <span class="badge bg-info text-dark mb-2">Feature Engineering 2</span>
                 <h6 class="text-muted">Disposable Income (Sisa Kas)</h6>
-                <h3 class="fw-bold">Rp {{ hasil.disposable_income|floatformat:"0g" }}</h3>
+                <h3 class="fw-bold {% if hasil.disposable_income < 0 %}text-danger{% endif %}">
+                    Rp <span>{{ hasil.disposable_income|floatformat:"0g" }}</span>
+                </h3>
                 <small class="text-muted">Expense Ratio: {{ hasil.eir_ratio }}%</small>
             </div>
         </div>
@@ -65,8 +67,9 @@
     </div>
 </div>
 
-<!-- Rekomendasi Anggaran & Saran -->
-<div class="alert alert-primary border-0 shadow-sm mb-4">
+<!-- Rekomendasi Anggaran & Saran (Warna Dinamis Sesuai Tingkat Risiko) -->
+<div
+    class="alert {% if hasil.disposable_income < 0 or hasil.risiko_xgb == 'High Risk' %}alert-danger{% elif hasil.risiko_xgb == 'Medium Risk' %}alert-warning{% else %}alert-success{% endif %} border-0 shadow-sm mb-4">
     <h6 class="fw-bold mb-1">Rekomendasi Strategi ML:</h6>
     <p class="mb-3">{{ hasil.saran_teks }}</p>
 

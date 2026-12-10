@@ -109,10 +109,13 @@ def history(request):
                 )
                 reminders.append({'sim': sim, 'status': status_label})
 
+    deleted_backup = request.session.get('deleted_simulation')
+
     return render(request, 'history.html', {
         'simulations': simulations,
         'reminders': reminders,
         'hari_ini': hari_ini,
+        'deleted_backup': deleted_backup,
     })
 
 
@@ -129,24 +132,56 @@ def mark_paid(request, sim_id):
             )
     return redirect('history')
 
+
 @login_required
 def delete_simulation(request, sim_id):
     if request.method == 'POST':
         sim = get_object_or_404(DebtSimulation, id=sim_id, user=request.user)
-        nama = sim.nama_hutang
+        request.session['deleted_simulation'] = {
+            'nama_hutang': sim.nama_hutang,
+            'pemasukan': sim.pemasukan,
+            'total_hutang': sim.total_hutang,
+            'tenor_bulan': sim.tenor_bulan,
+            'pengeluaran_pokok': sim.pengeluaran_pokok,
+            'tanggal_jatuh_tempo': sim.tanggal_jatuh_tempo,
+            'bulan_terbayar': sim.bulan_terbayar,
+            'dti_ratio': sim.dti_ratio,
+            'eir_ratio': sim.eir_ratio,
+            'disposable_income': sim.disposable_income,
+            'risiko_rf': sim.risiko_rf,
+            'prob_rf': sim.prob_rf,
+            'risiko_xgb': sim.risiko_xgb,
+            'prob_xgb': sim.prob_xgb,
+            'rekomendasi_cicilan': sim.rekomendasi_cicilan,
+            'rekomendasi_tabungan': sim.rekomendasi_tabungan,
+            'saran_teks': sim.saran_teks,
+        }
         sim.delete()
-        messages.success(request, f"Riwayat '{nama}' berhasil dihapus.")
     return redirect('history')
+
+
+@login_required
+def undo_delete_simulation(request):
+    if request.method == 'POST':
+        backup = request.session.pop('deleted_simulation', None)
+        if backup:
+            DebtSimulation.objects.create(user=request.user, **backup)
+            messages.success(
+                request,
+                f"Riwayat '{backup['nama_hutang']}' berhasil dikembalikan!"
+            )
+    return redirect('history')
+
 
 @login_required
 def export_excel(request):
     hasil = request.session.get('last_simulation') or run_prediction(3000000, 10000000, 12, 1500000)
-    return exporters.export_excel_response(hasil)
+    return exporters.export_excel_response(hasil, username=request.user.username)
 
 
 @login_required
 def export_pdf(request):
     hasil = request.session.get('last_simulation') or run_prediction(3000000, 10000000, 12, 1500000)
     if hasattr(exporters, 'export_pdf_response'):
-        return exporters.export_pdf_response(hasil)
+        return exporters.export_pdf_response(hasil, username=request.user.username)
     return redirect('dashboard')

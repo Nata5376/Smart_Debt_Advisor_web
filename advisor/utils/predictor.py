@@ -1,8 +1,6 @@
 import logging
 import os
 
-import joblib
-import pandas as pd
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
@@ -19,6 +17,7 @@ def load_bundle():
         _bundle_cache['loaded'] = True
         if os.path.exists(MODEL_PATH):
             try:
+                import joblib
                 _bundle_cache['bundle'] = joblib.load(MODEL_PATH)
             except Exception:
                 logger.exception("Gagal memuat %s, memakai mode fallback.", MODEL_PATH)
@@ -51,6 +50,9 @@ def _fallback_models(dti_ratio: float, disposable_income: float):
 
 def run_prediction(pemasukan: float, total_hutang: float, tenor_bulan: int,
                    pengeluaran_pokok: float, bunga_tahunan: float = DEFAULT_BUNGA_TAHUNAN) -> dict:
+    import pandas as pd
+    from .feature_engineering import engineer_features
+
     tenor_bulan = max(int(tenor_bulan), 1)
     pemasukan = max(float(pemasukan), 1.0)
     bunga_bulanan = bunga_tahunan / 100 / 12
@@ -63,7 +65,6 @@ def run_prediction(pemasukan: float, total_hutang: float, tenor_bulan: int,
         'tenor_bulan': tenor_bulan,
         'pengeluaran_pokok': pengeluaran_pokok,
     }])
-    from .feature_engineering import engineer_features
     fe = engineer_features(raw).iloc[0]
     cicilan_wajib = float(fe['cicilan_wajib'])
     dti_ratio = round(float(fe['dti_ratio']), 2)

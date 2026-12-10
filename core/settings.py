@@ -68,10 +68,12 @@ else:
     DATABASES = {
         'default': dj_database_url.config(
             default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-            conn_max_age=600,
+            conn_max_age=0,
             ssl_require=bool(DATABASE_URL)
         )
     }
+    if DATABASE_URL:
+        DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
 
 AUTH_PASSWORD_VALIDATORS = []
 LANGUAGE_CODE = 'id'

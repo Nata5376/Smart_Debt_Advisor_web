@@ -1,5 +1,6 @@
 Django
 psycopg[binary]
+dj-database-url
 python-dotenv
 whitenoise
 numpy
@@ -8,4 +9,4 @@ scikit-learn
 xgboost
 joblib
 openpyxl
-xhtml2pdf
+reportlab

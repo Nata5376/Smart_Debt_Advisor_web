@@ -85,13 +85,12 @@ def run_prediction(pemasukan: float, total_hutang: float, tenor_bulan: int,
             max(0.0, pct[2] / 100 * pemasukan),
             rules['target_tabungan_pct_income'] * pemasukan,
         )
-        prob_rata = (prob_rf_raw + prob_xgb_raw) / 2
-        level = _kategori_risiko(prob_rata, thr)
+        level = risiko_xgb
         model_source = 'ml'
     else:
         (risiko_rf, prob_rf), (risiko_xgb, prob_xgb) = _fallback_models(dti_ratio, disposable_income)
         target_tabungan_ml = max(0.0, disposable_income * 0.5)
-        level = risiko_rf
+        level = risiko_xgb
         model_source = 'fallback'
 
     # Pengaman: kas bulanan negatif berarti cicilan tidak tertutup penuh
@@ -115,8 +114,8 @@ def run_prediction(pemasukan: float, total_hutang: float, tenor_bulan: int,
     catatan_konsensus = ""
     if risiko_rf != risiko_xgb:
         catatan_konsensus = (
-            f" (Catatan konsensus: Random Forest menilai {risiko_rf} [{prob_rf}%] sedangkan "
-            f"XGBoost menilai {risiko_xgb} [{prob_xgb}%], sehingga sistem menetapkan status {level})."
+            f" (Catatan komparasi: Random Forest menilai {risiko_rf} [{prob_rf}%] sedangkan "
+            f"XGBoost menilai {risiko_xgb} [{prob_xgb}%], keputusan utama mengikuti XGBoost: {level})."
         )
 
     if disposable_income < 0:

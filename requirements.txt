@@ -6,8 +6,7 @@ whitenoise
 numpy
 pandas
 scikit-learn
-xgboost
+xgboost-cpu
 joblib
 openpyxl
 reportlab
-gunicorn

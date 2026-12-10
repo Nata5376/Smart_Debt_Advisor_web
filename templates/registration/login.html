@@ -1,17 +1,76 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
+
 {% block content %}
-<div class="row justify-content-center mt-4">
-  <div class="col-md-5">
-    <div class="card border-0 shadow-sm p-4">
-      <h4 class="fw-bold mb-1">Masuk ke SmartDebt ML</h4>
-      <p class="text-muted small mb-4">Kelola riwayat simulasi dan pengingat cicilan Anda.</p>
-      <form method="POST">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn btn-primary w-100 fw-bold mt-2">Login</button>
-      </form>
-      <p class="text-center small mt-3 mb-0">Belum punya akun? <a href="{% url 'register' %}">Daftar sekarang</a></p>
+
+<div class="auth-wrap">
+
+  <div class="auth-side">
+    <h2><i class="bi bi-wallet2"></i> SmartDebt ML</h2>
+    <p>Atur hutang, cicilan, dan keuanganmu dengan bantuan Machine Learning.</p>
+    <ul>
+      <li><i class="bi bi-shield-check"></i> Prediksi risiko gagal bayar</li>
+      <li><i class="bi bi-pie-chart"></i> Rekomendasi alokasi gaji</li>
+      <li><i class="bi bi-graph-down-arrow"></i> Proyeksi pelunasan hutang</li>
+      <li><i class="bi bi-bell"></i> Pengingat jatuh tempo cicilan</li>
+    </ul>
+  </div>
+
+  <div class="auth-form">
+    <h3>Masuk ke SmartDebt ML</h3>
+    <div class="sub">Kelola riwayat simulasi dan pengingat cicilan Anda.</div>
+
+    {% if form.errors %}
+      <div class="alert-error" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>Nama pengguna atau kata sandi salah. Silakan coba lagi.</span>
+      </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+
+      <div class="field">
+        <label for="id_username">Nama pengguna</label>
+        <div class="input-box {% if form.errors %}has-error{% endif %}">
+          <input type="text" name="username" id="id_username"
+                 value="{{ form.username.value|default:'' }}"
+                 placeholder="Masukkan nama pengguna"
+                 autocomplete="username" autofocus required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="id_password">Sandi</label>
+        <div class="input-box {% if form.errors %}has-error{% endif %}">
+          <input type="password" name="password" id="id_password"
+                 placeholder="Masukkan sandi"
+                 autocomplete="current-password" required>
+          <button type="button" class="toggle-eye" id="togglePassword"
+                  aria-label="Tampilkan atau sembunyikan sandi">
+            <i class="bi bi-eye" id="eyeIcon"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-login">Login</button>
+    </form>
+
+    <div class="auth-foot">
+      Belum punya akun? <a href="{% url 'register' %}">Daftar sekarang</a>
     </div>
   </div>
 </div>
+
+<script>
+  const pwInput = document.getElementById('id_password');
+  const eyeBtn  = document.getElementById('togglePassword');
+  const eyeIcon = document.getElementById('eyeIcon');
+
+  eyeBtn.addEventListener('click', () => {
+    const hidden = pwInput.type === 'password';
+    pwInput.type = hidden ? 'text' : 'password';
+    eyeIcon.className = hidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+  });
+</script>
 {% endblock %}

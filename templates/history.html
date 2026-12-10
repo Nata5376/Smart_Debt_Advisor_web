@@ -55,7 +55,7 @@
                         {% endif %}
                     </div>
 
-                    <!-- Kotak Informasi Ringkas yang Mudah Dipahami Awam -->
+                    <!-- Kotak Informasi Ringkas -->
                     <div class="bg-light rounded p-3 my-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="text-muted small">Sisa Hutang yang Harus Dibayar</span>
@@ -76,7 +76,7 @@
                         </div>
                     </div>
 
-                    <!-- Status Pembayaran dengan Bahasa Sehari-hari -->
+                    <!-- Status Pembayaran -->
                     <div class="d-flex justify-content-between small mb-1">
                         <span class="text-muted">
                             {% if sim.status_lunas %}
@@ -107,16 +107,28 @@
                     </div>
                 </div>
 
-                <!-- Tombol Aksi (Responsif di HP maupun PC) -->
-                <div class="d-grid d-sm-flex gap-2 pt-3 border-top">
+                <!-- Tombol Aksi -->
+                <div class="d-grid d-sm-flex gap-2 pt-3 border-top align-items-center">
                     <a href="{% url 'dashboard_detail' sim.id %}" class="btn btn-outline-primary btn-sm">Lihat Analisis
                         & Grafik</a>
+
                     {% if not sim.status_lunas %}
                     <form method="POST" action="{% url 'mark_paid' sim.id %}" class="d-grid d-sm-inline">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-success btn-sm">+ Catat Bayar Bulan Ini</button>
                     </form>
                     {% endif %}
+
+                    <!-- Ikon hapus (muncul di semua kartu) -->
+                    <button type="button"
+                            class="btn btn-outline-danger btn-sm ms-sm-auto"
+                            data-bs-toggle="modal" data-bs-target="#hapusModal"
+                            data-action="{% url 'delete_simulation' sim.id %}"
+                            data-nama="{{ sim.nama_hutang }}"
+                            data-lunas="{% if sim.status_lunas %}1{% else %}0{% endif %}"
+                            title="Hapus riwayat ini" aria-label="Hapus riwayat {{ sim.nama_hutang }}">
+                        <i class="bi bi-trash3"></i> Hapus
+                    </button>
                 </div>
             </div>
         </div>
@@ -130,4 +142,43 @@
     </div>
     {% endfor %}
 </div>
+
+<!-- Modal konfirmasi hapus -->
+<div class="modal fade" id="hapusModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-body text-center p-4">
+                <div class="mb-3" style="font-size: 2.8rem; color: #dc3545;">
+                    <i class="bi bi-trash3-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Hapus riwayat ini?</h5>
+                <p class="text-muted mb-2">
+                    Riwayat hutang <strong id="hapusNama"></strong> akan dihapus permanen
+                    dan tidak bisa dikembalikan.
+                </p>
+                <p class="small text-danger mb-4" id="hapusPeringatan" style="display:none;">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    Hutang ini belum lunas. Pastikan kamu memang ingin menghapusnya.
+                </p>
+                <form method="POST" id="hapusForm" class="d-flex gap-2 justify-content-center">
+                    {% csrf_token %}
+                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger px-4">
+                        <i class="bi bi-trash3"></i> Ya, Hapus
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('hapusModal').addEventListener('show.bs.modal', function (e) {
+        const btn = e.relatedTarget;
+        document.getElementById('hapusForm').action = btn.dataset.action;
+        document.getElementById('hapusNama').textContent = btn.dataset.nama;
+        document.getElementById('hapusPeringatan').style.display =
+            btn.dataset.lunas === '1' ? 'none' : 'block';
+    });
+</script>
 {% endblock %}

@@ -129,6 +129,14 @@ def mark_paid(request, sim_id):
             )
     return redirect('history')
 
+@login_required
+def delete_simulation(request, sim_id):
+    if request.method == 'POST':
+        sim = get_object_or_404(DebtSimulation, id=sim_id, user=request.user)
+        nama = sim.nama_hutang
+        sim.delete()
+        messages.success(request, f"Riwayat '{nama}' berhasil dihapus.")
+    return redirect('history')
 
 @login_required
 def export_excel(request):

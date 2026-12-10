@@ -6,28 +6,217 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Debt & Cashflow Advisor</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+      :root {
+        --maroon-900: #3b0a14;
+        --maroon-800: #5c0f1f;
+        --maroon-700: #7a1428;
+        --maroon-600: #94213a;
+        --rose-100:   #f7e6ea;
+        --cream:      #fbf6f3;
+        --gold:       #c9a227;
+        --text-dark:  #2b1a1d;
+      }
+
+      body {
+        background:
+          radial-gradient(circle at 10% 0%, rgba(122,20,40,.08), transparent 40%),
+          radial-gradient(circle at 100% 100%, rgba(201,162,39,.10), transparent 40%),
+          var(--cream);
+        color: var(--text-dark);
+        min-height: 100vh;
+      }
+
+      .navbar {
+        background: linear-gradient(90deg, var(--maroon-900), var(--maroon-700)) !important;
+        border-bottom: 3px solid var(--gold);
+      }
+      .navbar-brand, .navbar .nav-link { color: #fff !important; }
+      .navbar .nav-link:hover { color: var(--gold) !important; }
+
+      .btn-primary {
+        background-color: var(--maroon-700) !important;
+        border-color: var(--maroon-700) !important;
+        color: #fff !important;
+      }
+      .btn-primary:hover {
+        background-color: var(--maroon-800) !important;
+        border-color: var(--maroon-800) !important;
+      }
+      .btn-outline-primary { color: var(--maroon-700) !important; border-color: var(--maroon-700) !important; }
+      .btn-outline-primary:hover { background: var(--maroon-700) !important; color: #fff !important; }
+      .text-primary { color: var(--maroon-700) !important; }
+      .border-primary { border-color: var(--maroon-700) !important; }
+      .badge.bg-primary, .progress-bar { background-color: var(--maroon-700) !important; }
+      .container a:not(.btn):not(.nav-link):not(.navbar-brand) { color: var(--maroon-700); }
+
+      .card {
+        border: 0 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 6px 20px rgba(92,15,31,.10) !important;
+      }
+      .card-header { background: var(--rose-100) !important; color: var(--maroon-800); font-weight: 600; }
+
+      .form-control:focus, input:focus, select:focus {
+        border-color: var(--maroon-600) !important;
+        box-shadow: 0 0 0 .2rem rgba(122,20,40,.18) !important;
+        outline: none;
+      }
+            /* ===== Penanda menu aktif ===== */
+      .navbar .nav-link { position: relative; padding: .5rem .9rem; transition: color .2s; }
+      .navbar .nav-link.active {
+        color: var(--gold) !important;
+        font-weight: 700;
+      }
+      .navbar .nav-link.active::after {
+        content: "";
+        position: absolute;
+        left: .9rem; right: .9rem; bottom: 0;
+        height: 3px;
+        border-radius: 3px;
+        background: var(--gold);
+      }
+
+      /* ===== CSS bersama halaman Login & Register ===== */
+      .auth-wrap {
+        max-width: 880px;
+        margin: 40px auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 14px 40px rgba(92,15,31,.22);
+        background: #fff;
+      }
+      .auth-side {
+        background: linear-gradient(160deg, var(--maroon-900), var(--maroon-700));
+        color: #fff;
+        padding: 40px 32px;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .auth-side::after {
+        content: "\F4E8";
+        font-family: "bootstrap-icons";
+        position: absolute;
+        right: -20px; bottom: -40px;
+        font-size: 200px;
+        color: rgba(201,162,39,.15);
+      }
+      .auth-side h2 { font-weight: 700; margin-bottom: 8px; font-size: 1.6rem; }
+      .auth-side p  { color: #f0d9de; margin-bottom: 24px; }
+      .auth-side ul { list-style: none; padding: 0; margin: 0; position: relative; z-index: 1; }
+      .auth-side li { margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
+      .auth-side li i { color: var(--gold); font-size: 1.3rem; }
+
+      .auth-form { padding: 40px 36px; }
+      .auth-form h3 { font-weight: 700; color: var(--maroon-800); margin-bottom: 4px; }
+      .auth-form .sub { color: #7b6468; margin-bottom: 22px; }
+
+      .field { margin-bottom: 18px; }
+      .field label { display: block; font-weight: 600; margin-bottom: 6px; color: var(--text-dark); }
+
+      .input-box { position: relative; }
+      .input-box input {
+        width: 100%;
+        height: 46px;
+        padding: 0 44px 0 14px;
+        border: 1.5px solid #d9c7ca;
+        border-radius: 10px;
+        background: #fff;
+        font-size: 1rem;
+        box-sizing: border-box;
+      }
+      .input-box input:focus {
+        border-color: var(--maroon-600);
+        box-shadow: 0 0 0 .2rem rgba(122,20,40,.15);
+        outline: none;
+      }
+      .input-box.has-error input { border-color: #dc3545; background: #fff5f5; }
+
+      .toggle-eye {
+        position: absolute;
+        right: 8px; top: 50%;
+        transform: translateY(-50%);
+        border: 0; background: transparent;
+        color: #8a6b70;
+        font-size: 1.25rem;
+        cursor: pointer;
+        padding: 4px 8px;
+      }
+      .toggle-eye:hover { color: var(--maroon-700); }
+
+      .alert-error {
+        display: flex; align-items: center; gap: 10px;
+        background: #fdecee;
+        border: 1px solid #f1aeb5;
+        border-left: 5px solid #dc3545;
+        color: #b02a37;
+        padding: 12px 14px;
+        border-radius: 10px;
+        margin-bottom: 18px;
+        font-weight: 500;
+        animation: shake .4s;
+      }
+      .alert-error i { font-size: 1.2rem; }
+      @keyframes shake {
+        0%,100% { transform: translateX(0); }
+        25% { transform: translateX(-6px); }
+        75% { transform: translateX(6px); }
+      }
+      .field-error { color: #b02a37; font-size: .88rem; margin-top: 6px; display: flex; gap: 6px; align-items: flex-start; }
+
+      .btn-login {
+        width: 100%; height: 48px;
+        border: 0; border-radius: 10px;
+        background: linear-gradient(90deg, var(--maroon-800), var(--maroon-600));
+        color: #fff; font-weight: 700; font-size: 1rem;
+        cursor: pointer;
+        transition: transform .1s, box-shadow .2s;
+      }
+      .btn-login:hover { box-shadow: 0 6px 16px rgba(122,20,40,.35); transform: translateY(-1px); }
+
+      .auth-foot { text-align: center; margin-top: 18px; color: #7b6468; }
+      .auth-foot a { color: var(--maroon-700); font-weight: 600; }
+
+      @media (max-width: 768px) {
+        .auth-wrap { grid-template-columns: 1fr; margin: 16px 0; }
+        .auth-side { display: none; }
+        .auth-form { padding: 28px 22px; }
+      }
+    </style>
 </head>
 
-<body class="bg-light">
+<body>
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="{% url 'index' %}">SmartDebt ML</a>
-            <div class="navbar-nav ms-auto align-items-lg-center">
-                {% if user.is_authenticated %}
-                <a class="nav-link" href="{% url 'index' %}">Simulasi Baru</a>
-                <a class="nav-link" href="{% url 'dashboard' %}">Dashboard & Grafik</a>
-                <a class="nav-link" href="{% url 'history' %}">Riwayat & Pengingat</a>
-                <form method="POST" action="{% url 'logout' %}" class="d-inline ms-lg-2">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-outline-light btn-sm">Logout ({{ user.username }})</button>
-                </form>
-                {% else %}
-                <a class="nav-link" href="{% url 'login' %}">Login</a>
-                <a class="nav-link" href="{% url 'register' %}">Register</a>
-                {% endif %}
-            </div>
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="{% url 'index' %}">SmartDebt ML</a>
+        <div class="navbar-nav ms-auto align-items-lg-center">
+            {% if user.is_authenticated %}
+            <a class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}"
+               href="{% url 'index' %}">Simulasi Baru</a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'dashboard_detail' %}active{% endif %}"
+               href="{% url 'dashboard' %}">Dashboard & Grafik</a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}"
+               href="{% url 'history' %}">Riwayat & Pengingat</a>
+            <form method="POST" action="{% url 'logout' %}" class="d-inline ms-lg-2">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-light btn-sm">Logout ({{ user.username }})</button>
+            </form>
+            {% else %}
+            <a class="nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}"
+               href="{% url 'login' %}">Login</a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'register' %}active{% endif %}"
+               href="{% url 'register' %}">Register</a>
+            {% endif %}
         </div>
+    </div>
     </nav>
     <div class="container pb-5">
         {% block content %}{% endblock %}

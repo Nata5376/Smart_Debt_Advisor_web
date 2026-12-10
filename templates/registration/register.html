@@ -1,17 +1,188 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
+
 {% block content %}
-<div class="row justify-content-center mt-4">
-  <div class="col-md-5">
-    <div class="card border-0 shadow-sm p-4">
-      <h4 class="fw-bold mb-1">Daftar Akun Baru</h4>
-      <p class="text-muted small mb-4">Simpan progres pelunasan hutang secara permanen.</p>
-      <form method="POST">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn btn-success w-100 fw-bold mt-2">Buat Akun</button>
-      </form>
-      <p class="text-center small mt-3 mb-0">Sudah punya akun? <a href="{% url 'login' %}">Masuk di sini</a></p>
+<style>
+  .pw-rules {
+    background: #fbf3f4;
+    border: 1px solid #efd6da;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    font-size: .88rem;
+  }
+  .pw-rules .title { font-weight: 600; color: var(--maroon-800); margin-bottom: 6px; }
+  .pw-rules ul { list-style: none; margin: 0; padding: 0; }
+  .pw-rules li { color: #7b6468; display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+  .pw-rules li.ok { color: #198754; }
+  .strength { height: 6px; border-radius: 6px; background: #ead9dc; margin: 10px 0 4px; overflow: hidden; }
+  .strength > div { height: 100%; width: 0; border-radius: 6px; transition: width .25s, background .25s; }
+  .strength-label { font-size: .82rem; color: #7b6468; }
+  .match-msg { font-size: .88rem; margin-top: 6px; min-height: 1.2em; }
+</style>
+
+<div class="auth-wrap">
+
+  <!-- Panel kiri -->
+  <div class="auth-side">
+    <h2><i class="bi bi-wallet2"></i> SmartDebt ML</h2>
+    <p>Buat akun dan mulai rencanakan pelunasan hutangmu dengan lebih terarah.</p>
+    <ul>
+      <li><i class="bi bi-clock-history"></i> Riwayat simulasi tersimpan permanen</li>
+      <li><i class="bi bi-bell"></i> Pengingat jatuh tempo cicilan</li>
+      <li><i class="bi bi-file-earmark-arrow-down"></i> Laporan PDF & Excel</li>
+      <li><i class="bi bi-cpu"></i> Prediksi risiko dengan 2 model ML</li>
+    </ul>
+  </div>
+
+  <!-- Form kanan -->
+  <div class="auth-form">
+    <h3>Daftar Akun Baru</h3>
+    <div class="sub">Simpan progres pelunasan hutang secara permanen.</div>
+
+    {% if form.errors %}
+      <div class="alert-error" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>Pendaftaran belum berhasil. Periksa kolom yang ditandai merah.</span>
+      </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+
+      <!-- Nama pengguna -->
+      <div class="field">
+        <label for="id_username">Nama pengguna</label>
+        <div class="input-box {% if form.username.errors %}has-error{% endif %}">
+          <input type="text" name="username" id="id_username"
+                 value="{{ form.username.value|default:'' }}"
+                 placeholder="Contoh: budi_santoso"
+                 autocomplete="username" maxlength="150" autofocus required>
+        </div>
+        {% for e in form.username.errors %}
+          <div class="field-error"><i class="bi bi-x-circle-fill"></i> {{ e }}</div>
+        {% endfor %}
+      </div>
+
+      <!-- Sandi -->
+      <div class="field">
+        <label for="id_password1">Sandi</label>
+        <div class="input-box {% if form.password1.errors %}has-error{% endif %}">
+          <input type="password" name="password1" id="id_password1"
+                 placeholder="Buat sandi yang kuat"
+                 autocomplete="new-password" required>
+          <button type="button" class="toggle-eye" data-target="id_password1"
+                  aria-label="Tampilkan atau sembunyikan sandi">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+        {% for e in form.password1.errors %}
+          <div class="field-error"><i class="bi bi-x-circle-fill"></i> {{ e }}</div>
+        {% endfor %}
+
+        <div class="strength"><div id="strengthBar"></div></div>
+        <div class="strength-label" id="strengthLabel">Kekuatan sandi: belum diisi</div>
+
+        <div class="pw-rules">
+          <div class="title"><i class="bi bi-shield-lock"></i> Agar sandi aman, gunakan:</div>
+          <ul>
+            <li data-rule="len"><i class="bi bi-circle"></i> Minimal 8 karakter</li>
+            <li data-rule="letter"><i class="bi bi-circle"></i> Huruf (a-z, A-Z)</li>
+            <li data-rule="number"><i class="bi bi-circle"></i> Angka (0-9)</li>
+            <li data-rule="symbol"><i class="bi bi-circle"></i> Simbol, misalnya ! @ # $ (disarankan)</li>
+          </ul>
+          <div class="mt-2" style="color:#7b6468;">
+            Hindari sandi yang terlalu umum, hanya angka, atau mirip nama penggunamu.
+          </div>
+        </div>
+      </div>
+
+      <!-- Konfirmasi sandi -->
+      <div class="field">
+        <label for="id_password2">Konfirmasi sandi</label>
+        <div class="input-box {% if form.password2.errors %}has-error{% endif %}">
+          <input type="password" name="password2" id="id_password2"
+                 placeholder="Ketik ulang sandi"
+                 autocomplete="new-password" required>
+          <button type="button" class="toggle-eye" data-target="id_password2"
+                  aria-label="Tampilkan atau sembunyikan sandi">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+        <div class="match-msg" id="matchMsg"></div>
+        {% for e in form.password2.errors %}
+          <div class="field-error"><i class="bi bi-x-circle-fill"></i> {{ e }}</div>
+        {% endfor %}
+      </div>
+
+      <button type="submit" class="btn-login">Buat Akun</button>
+    </form>
+
+    <div class="auth-foot">
+      Sudah punya akun? <a href="{% url 'login' %}">Masuk di sini</a>
     </div>
   </div>
 </div>
+
+<script>
+  // Ikon mata untuk kedua kolom sandi
+  document.querySelectorAll('.toggle-eye').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.target);
+      const icon = btn.querySelector('i');
+      const hidden = input.type === 'password';
+      input.type = hidden ? 'text' : 'password';
+      icon.className = hidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+    });
+  });
+
+  // Checklist & indikator kekuatan sandi
+  const p1 = document.getElementById('id_password1');
+  const p2 = document.getElementById('id_password2');
+  const bar = document.getElementById('strengthBar');
+  const label = document.getElementById('strengthLabel');
+  const matchMsg = document.getElementById('matchMsg');
+
+  const rules = {
+    len:    v => v.length >= 8,
+    letter: v => /[A-Za-z]/.test(v),
+    number: v => /\d/.test(v),
+    symbol: v => /[^A-Za-z0-9]/.test(v)
+  };
+
+  function updateStrength() {
+    const v = p1.value;
+    let score = 0;
+    document.querySelectorAll('.pw-rules li').forEach(li => {
+      const ok = rules[li.dataset.rule](v);
+      li.classList.toggle('ok', ok);
+      li.querySelector('i').className = ok ? 'bi bi-check-circle-fill' : 'bi bi-circle';
+      if (ok) score++;
+    });
+
+    let width = 0, color = '#dc3545', text = 'belum diisi';
+    if (v.length > 0) {
+      if (score <= 2)      { width = 33;  color = '#dc3545'; text = 'Lemah'; }
+      else if (score === 3){ width = 66;  color = '#c9a227'; text = 'Cukup'; }
+      else                 { width = 100; color = '#198754'; text = 'Kuat'; }
+    }
+    bar.style.width = width + '%';
+    bar.style.background = color;
+    label.textContent = 'Kekuatan sandi: ' + text;
+    updateMatch();
+  }
+
+  function updateMatch() {
+    if (!p2.value) { matchMsg.textContent = ''; return; }
+    if (p1.value === p2.value) {
+      matchMsg.style.color = '#198754';
+      matchMsg.innerHTML = '<i class="bi bi-check-circle-fill"></i> Sandi cocok';
+    } else {
+      matchMsg.style.color = '#b02a37';
+      matchMsg.innerHTML = '<i class="bi bi-x-circle-fill"></i> Sandi belum sama';
+    }
+  }
+
+  p1.addEventListener('input', updateStrength);
+  p2.addEventListener('input', updateMatch);
+</script>
 {% endblock %}

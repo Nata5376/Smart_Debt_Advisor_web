@@ -2,6 +2,51 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-md-7">
+                <!-- Sapaan -->
+        <style>
+            .greeting-banner {
+                display: flex; align-items: center; gap: 16px;
+                background: linear-gradient(120deg, var(--maroon-900), var(--maroon-700));
+                color: #fff;
+                border-radius: 14px;
+                padding: 18px 22px;
+                margin-bottom: 18px;
+                box-shadow: 0 6px 20px rgba(92,15,31,.18);
+                border-left: 5px solid var(--gold);
+            }
+            .greeting-icon {
+                width: 52px; height: 52px; flex-shrink: 0;
+                border-radius: 50%;
+                background: rgba(201,162,39,.18);
+                color: var(--gold);
+                display: flex; align-items: center; justify-content: center;
+                font-size: 1.7rem;
+            }
+            .greeting-title { font-size: 1.25rem; font-weight: 700; }
+            .greeting-sub { color: #f0d9de; font-size: .92rem; }
+        </style>
+
+        <div class="greeting-banner">
+            <div class="greeting-icon"><i class="bi bi-sun-fill" id="greetIcon"></i></div>
+            <div>
+                <div class="greeting-title">
+                    <span id="greetText">Halo</span>, {{ user.get_full_name|default:user.username }}!
+                </div>
+                <div class="greeting-sub">Yuk cek kesehatan keuanganmu dan rencanakan pelunasan hutang hari ini.</div>
+            </div>
+        </div>
+
+        <script>
+            (function () {
+                const h = new Date().getHours();
+                let text = 'Selamat malam', icon = 'bi-moon-stars-fill';
+                if (h >= 4 && h < 11)       { text = 'Selamat pagi';  icon = 'bi-sunrise-fill'; }
+                else if (h >= 11 && h < 15) { text = 'Selamat siang'; icon = 'bi-sun-fill'; }
+                else if (h >= 15 && h < 18) { text = 'Selamat sore';  icon = 'bi-cloud-sun-fill'; }
+                document.getElementById('greetText').textContent = text;
+                document.getElementById('greetIcon').className = 'bi ' + icon;
+            })();
+        </script>
         <div class="card shadow-sm border-0">
             <div class="card-body p-4">
                 <h4 class="fw-bold mb-1">Analisis Kelayakan & Pelunasan Hutang</h4>
